@@ -108,6 +108,6 @@ bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,'cap_haitien.blend'))
 bpy.ops.render.render(write_still=True)
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,'cap_haitien.glb'),export_format='GLB',use_selection=False)
-report={'city':'Cap-Haïtien, Haiti','bbox_wsen':[WEST,SOUTH,EAST,NORTH],'building_features':buildings,'road_features':roads,'waterway_features_seen':waterways,'terrain_source':'SRTM 1 arc-second N19W073','terrain_grid_vertices':(nx+1)*(ny+1),'osm_source':'Overpass API / OpenStreetMap contributors','license':'ODbL 1.0','limitations':['OSM coverage is incomplete','building facades and roof forms are schematic','unmapped structures are absent','SRTM is not building-scale ground truth']}
+report={'city':'Cap-Haïtien, Haiti','bbox_wsen':[WEST,SOUTH,EAST,NORTH],'building_features':buildings,'road_features':roads,'waterway_features_seen':waterways,'terrain_source':'SRTM 1 arc-second N19W073','terrain_grid_vertices':(nx+1)*(ny+1),'osm_source':'Geofabrik Haiti and Dominican Republic regional extract / OpenStreetMap contributors','license':'ODbL 1.0','limitations':['OSM coverage is incomplete','building facades and roof forms are schematic','unmapped structures are absent','SRTM is not building-scale ground truth']}
 with open(os.path.join(OUT,'coverage_report.json'),'w') as f: json.dump(report,f,indent=2)
 print('BUILD_REPORT',json.dumps(report))
