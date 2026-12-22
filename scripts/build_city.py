@@ -59,7 +59,7 @@ def mesh_building(name,coords,height):
  # Drop degenerate/oversized invalid polygons.
  area=abs(sum(pts[i][0]*pts[(i+1)%len(pts)][1]-pts[(i+1)%len(pts)][0]*pts[i][1] for i in range(len(pts)))/2)
  if area<8 or area>250000: return False
- base=[elev(*p) for p in coords[:len(pts)]]
+ base=[elev(lat,lon) for lat,lon in coords[:len(pts)]]
  z0=sum(base)/len(base); vs=[(x,y,z0+0.3) for x,y in pts]+[(x,y,z0+height) for x,y in pts]
  fs=[tuple(range(len(pts),2*len(pts)))]
  for i in range(len(pts)): fs.append((i,(i+1)%len(pts),(i+1)%len(pts)+len(pts),i+len(pts)))
@@ -96,7 +96,7 @@ bpy.ops.object.light_add(type='SUN', location=(0,0,1800)); sun=bpy.context.objec
 bpy.ops.object.camera_add(location=(6200,-8200,5400)); cam=bpy.context.object; cam.name='City overview camera'
 direction=Vector((0,0,350))-cam.location; cam.rotation_euler=direction.to_track_quat('-Z','Y').to_euler(); cam.data.lens=48
 scene=bpy.context.scene; scene.camera=cam
-scene.render.engine='BLENDER_EEVEE_NEXT'
+scene.render.engine='BLENDER_EEVEE'
 scene.render.resolution_x=1600; scene.render.resolution_y=1100; scene.render.resolution_percentage=100
 scene.render.image_settings.file_format='PNG'; scene.render.filepath=os.path.join(OUT,'preview.png')
 scene.world.color=(.12,.12,.12)
