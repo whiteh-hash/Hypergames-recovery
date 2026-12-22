@@ -81,7 +81,7 @@ for w in ways:
   pts=[xy(a,b) for a,b in coords]
   cu=bpy.data.curves.new('OSM road '+w.attrib['id'],'CURVE'); cu.dimensions='3D'; cu.resolution_u=1
   sp=cu.splines.new('POLY'); sp.points.add(len(pts)-1)
-  for p,(x,y) in zip(sp.points,pts): p.co=(x,y,1.2,1)
+  for p,(lat,lon),(x,y) in zip(sp.points,coords,pts): p.co=(x,y,elev(lat,lon)+1.2,1)
   widths={'motorway':5.5,'trunk':5.0,'primary':4.2,'secondary':3.2,'tertiary':2.4,'residential':1.5,'service':1.0}
   cu.bevel_depth=widths.get(hw,1.0)*0.5; cu.bevel_resolution=1
   ob=bpy.data.objects.new('Road '+hw+' '+w.attrib['id'],cu); bpy.context.collection.objects.link(ob); cu.materials.append(roadmat); roads+=1
