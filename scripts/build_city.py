@@ -106,6 +106,29 @@ scene.world.color=(.12,.12,.12)
 scene['city']='Cap-Haïtien, Haiti'; scene['source_bbox']=f'{WEST},{SOUTH},{EAST},{NORTH}'
 scene['terrain_source']='SRTM 1 arc-second N19W073'; scene['building_source']='OpenStreetMap contributors (ODbL)'
 scene['fidelity_note']='Mapped massing reconstruction; not a photogrammetric digital twin.'
+# Pack the licensed local-photo reference set into the native .blend as a review gallery.
+# References are deliberately kept out of the rendered city and GLB: they guide later
+# building-specific modeling but are not falsely presented as measured facade textures.
+ref_dir=os.path.join(OUT,'reference_photos')
+ref_collection=bpy.data.collections.new('CAP-HAITIEN PHOTO REFERENCES | licensed')
+bpy.context.scene.collection.children.link(ref_collection)
+reference_files=[]
+if os.path.isdir(ref_dir):
+ for filename in sorted(os.listdir(ref_dir)):
+  full=os.path.join(ref_dir,filename)
+  if not filename.lower().endswith(('.jpg','.jpeg','.png')): continue
+  image=bpy.data.images.load(full,check_existing=True)
+  image.pack()
+  empty=bpy.data.objects.new('PHOTO REFERENCE | '+filename,None)
+  empty.empty_display_type='IMAGE'; empty.data=image
+  empty.empty_display_size=42
+  empty.location=(7800.0,(len(reference_files)%4)*95.0,30.0+(len(reference_files)//4)*65.0)
+  empty.hide_render=True
+  ref_collection.objects.link(empty)
+  reference_files.append(filename)
+scene['licensed_photo_reference_count']=len(reference_files)
+scene['licensed_photo_references']='See output/reference_photos/ATTRIBUTION.txt; references packed in .blend, excluded from render and GLB.'
+print('PHOTO_REFERENCES_PACKED',json.dumps(reference_files))
 # Save and export.
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,'cap_haitien.blend'))
 bpy.ops.render.render(write_still=True)
