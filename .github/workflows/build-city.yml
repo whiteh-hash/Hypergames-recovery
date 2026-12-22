@@ -21,7 +21,7 @@ jobs:
       - name: Install Blender and geospatial utilities
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender osmium-tool python3-pip curl gzip xvfb
+          sudo apt-get install -y blender osmium-tool python3-pip python3-numpy curl gzip
       - name: Download and clip authoritative OSM regional extract
         shell: bash
         run: |
@@ -57,7 +57,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          xvfb-run --auto-servernum --server-args='-screen 0 1920x1200x24' blender --background --factory-startup --python scripts/build_city.py
+          export PYTHONPATH="/usr/lib/python3/dist-packages${PYTHONPATH:+:$PYTHONPATH}"
+          blender --background --factory-startup --python scripts/build_city.py
       - name: Validate deliverables
         run: |
           test -s output/cap_haitien.blend
