@@ -121,7 +121,14 @@ jobs:
           test -s output/preview.png
           test -s output/coverage_report.json
           test -s output/reference_photos/ATTRIBUTION.txt
-          photo_count=$(find output/reference_photos -maxdepth 1 -type f | grep -E -i '\\.jpg$|\\.jpeg$|\\.png
+          photo_count=0
+          for photo in output/reference_photos/*; do
+            case "$photo" in
+              *.jpg|*.jpeg|*.png|*.JPG|*.JPEG|*.PNG) photo_count=$((photo_count + 1)) ;;
+            esac
+          done
+          echo "REFERENCE_PHOTO_COUNT=$photo_count"
+          test "$photo_count" -ge 6
           blender --background output/cap_haitien.blend --python-expr "import bpy; assert len(bpy.data.objects) > 10; assert len([o for o in bpy.data.objects if o.name.startswith('PHOTO REFERENCE |')]) >= 6; assert bpy.context.scene.get('licensed_photo_reference_count',0) >= 6; print('SCENE_VALIDATED', len(bpy.data.objects), 'PACKED_PHOTO_REFERENCES', bpy.context.scene['licensed_photo_reference_count'])"
           python3 - <<'PY'
           import json
