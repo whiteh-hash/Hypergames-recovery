@@ -120,7 +120,9 @@ jobs:
           test -s output/cap_haitien.glb
           test -s output/preview.png
           test -s output/coverage_report.json
-          blender --background output/cap_haitien.blend --python-expr "import bpy; assert len(bpy.data.objects) > 10; print('SCENE_VALIDATED', len(bpy.data.objects))"
+          test -s output/reference_photos/ATTRIBUTION.txt
+          test "$(find output/reference_photos -maxdepth 1 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' \\) | wc -l)" -ge 6
+          blender --background output/cap_haitien.blend --python-expr "import bpy; assert len(bpy.data.objects) > 10; assert len([o for o in bpy.data.objects if o.name.startswith('PHOTO REFERENCE |')]) >= 6; assert bpy.context.scene.get('licensed_photo_reference_count',0) >= 6; print('SCENE_VALIDATED', len(bpy.data.objects), 'PACKED_PHOTO_REFERENCES', bpy.context.scene['licensed_photo_reference_count'])"
           python3 - <<'PY'
           import json
           p=json.load(open('output/coverage_report.json'))
