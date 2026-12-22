@@ -25,8 +25,12 @@ jobs:
       - name: Download source data
         run: |
           mkdir -p work output
-          curl --fail --location --retry 3 --retry-delay 3 \
-            'https://overpass-api.de/api/map?bbox=-72.2525,19.7135,-72.1631,19.7717' \
+          OVERPASS_QUERY='[out:xml][timeout:180];(way["building"](-72.2525,19.7135,-72.1631,19.7717);way["highway"](-72.2525,19.7135,-72.1631,19.7717);way["waterway"](-72.2525,19.7135,-72.1631,19.7717);way["natural"="water"](-72.2525,19.7135,-72.1631,19.7717););(._;>;);out body;' 
+          curl --fail --location --retry 4 --retry-all-errors --retry-delay 5 \
+            --user-agent 'CapHaitien3DResearch/1.0 (OpenStreetMap data reconstruction)' \
+            --header 'Accept: application/xml' \
+            --data-urlencode "data=$OVERPASS_QUERY" \
+            'https://overpass-api.de/api/interpreter' \
             -o work/cap_haitien.osm
           test -s work/cap_haitien.osm
           curl --fail --location --retry 3 \
