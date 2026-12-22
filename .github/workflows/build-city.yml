@@ -60,33 +60,33 @@ jobs:
           mkdir -p output/reference_photos
           fetch_photo() {
             local filename="$1"; local url="$2"; local expected="$3"
-            curl --fail --silent --show-error --location --retry 4 --retry-all-errors \\
-              --user-agent 'CapHaitien3DResearch/1.0 (Wikimedia Commons attribution)' \\
+            curl --fail --silent --show-error --location --retry 4 --retry-all-errors \
+              --user-agent 'CapHaitien3DResearch/1.0 (Wikimedia Commons attribution)' \
               "$url" -o "output/reference_photos/$filename"
             file "output/reference_photos/$filename"
             test "$(stat -c%s "output/reference_photos/$filename")" -gt 20000
             echo "REFERENCE_OK $filename bytes=$(stat -c%s "output/reference_photos/$filename") source=$expected"
           }
-          fetch_photo 'main-street-avenue-espagnole.jpg' \\
-            'https://commons.wikimedia.org/wiki/Special:FilePath/Main_street_of_Cap-Haitien.jpg?width=1600' \\
+          fetch_photo 'main-street-avenue-espagnole.jpg' \
+            'https://commons.wikimedia.org/wiki/Special:FilePath/Main_street_of_Cap-Haitien.jpg?width=1600' \
             'Rémi Kaupp, CC BY-SA (Wikimedia Commons)'
-          fetch_photo 'street-view-french-colonial-architecture.jpg' \\
-            'https://commons.wikimedia.org/wiki/Special:FilePath/Street_view_in_Cap_Haitien,_Haiti.jpg?width=1600' \\
+          fetch_photo 'street-view-french-colonial-architecture.jpg' \
+            'https://commons.wikimedia.org/wiki/Special:FilePath/Street_view_in_Cap_Haitien,_Haiti.jpg?width=1600' \
             'Andrew Wiseman, CC BY-SA 3.0 (Wikimedia Commons)'
-          fetch_photo 'street-scene-cap-haitien-2013.jpg' \\
-            'https://commons.wikimedia.org/wiki/Special:FilePath/Caphaitien_bike.jpg?width=1200' \\
+          fetch_photo 'street-scene-cap-haitien-2013.jpg' \
+            'https://commons.wikimedia.org/wiki/Special:FilePath/Caphaitien_bike.jpg?width=1200' \
             'Awiseman, CC BY-SA 3.0 (Wikimedia Commons)'
-          fetch_photo 'boulevard-cap-haitien-2022.jpg' \\
-            'https://commons.wikimedia.org/wiki/Special:FilePath/1-image_boulevard_cap_ha%C3%AFtien.jpg?width=1600' \\
+          fetch_photo 'boulevard-cap-haitien-2022.jpg' \
+            'https://commons.wikimedia.org/wiki/Special:FilePath/1-image_boulevard_cap_ha%C3%AFtien.jpg?width=1600' \
             'Merlyne Pierre Louis, CC BY-SA 4.0 (Wikimedia Commons)'
-          fetch_photo 'grand-boulevard-cap-haitien-2023.jpg' \\
-            'https://commons.wikimedia.org/wiki/Special:FilePath/Le_grand_boulevard_du_Cap-Haitien.jpg?width=1600' \\
+          fetch_photo 'grand-boulevard-cap-haitien-2023.jpg' \
+            'https://commons.wikimedia.org/wiki/Special:FilePath/Le_grand_boulevard_du_Cap-Haitien.jpg?width=1600' \
             'Merlyne Pierre Louis, CC BY-SA 4.0 (Wikimedia Commons)'
-          fetch_photo 'public-square-cap-haitien-2023.jpg' \\
-            'https://commons.wikimedia.org/wiki/Special:FilePath/La_place_publique_du_cap-Haitien.jpg?width=1600' \\
+          fetch_photo 'public-square-cap-haitien-2023.jpg' \
+            'https://commons.wikimedia.org/wiki/Special:FilePath/La_place_publique_du_cap-Haitien.jpg?width=1600' \
             'Merlyne Pierre Louis, CC BY-SA 4.0 (Wikimedia Commons)'
-          fetch_photo 'overlooking-streets-cap-haitien-2012.jpg' \\
-            'https://commons.wikimedia.org/wiki/Special:FilePath/Overlooking_the_Streets_of_Cap_Haitien,_Haiti_(8036680729).jpg?width=1600' \\
+          fetch_photo 'overlooking-streets-cap-haitien-2012.jpg' \
+            'https://commons.wikimedia.org/wiki/Special:FilePath/Overlooking_the_Streets_of_Cap_Haitien,_Haiti_(8036680729).jpg?width=1600' \
             'Alex Proimos, CC BY 2.0 (Wikimedia Commons)'
           cat > output/reference_photos/ATTRIBUTION.txt <<'EOF'
           CAP-HAÏTIEN VISUAL REFERENCE PHOTOS
