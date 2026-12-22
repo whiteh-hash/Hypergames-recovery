@@ -96,7 +96,10 @@ bpy.ops.object.light_add(type='SUN', location=(0,0,1800)); sun=bpy.context.objec
 bpy.ops.object.camera_add(location=(6200,-8200,5400)); cam=bpy.context.object; cam.name='City overview camera'
 direction=Vector((0,0,350))-cam.location; cam.rotation_euler=direction.to_track_quat('-Z','Y').to_euler(); cam.data.lens=48
 scene=bpy.context.scene; scene.camera=cam
-scene.render.engine='BLENDER_EEVEE'
+scene.render.engine='CYCLES'
+scene.cycles.device='CPU'
+scene.cycles.samples=24
+scene.cycles.use_denoising=True
 scene.render.resolution_x=1600; scene.render.resolution_y=1100; scene.render.resolution_percentage=100
 scene.render.image_settings.file_format='PNG'; scene.render.filepath=os.path.join(OUT,'preview.png')
 scene.world.color=(.12,.12,.12)
