@@ -1,0 +1,62 @@
+name: Build Cap-Haitien 3D
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cap-haitien-blender
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender and geospatial utilities
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-pip curl gzip
+      - name: Download source data
+        run: |
+          mkdir -p work output
+          curl --fail --location --retry 3 --retry-delay 3 \
+            'https://overpass-api.de/api/map?bbox=-72.2525,19.7135,-72.1631,19.7717' \
+            -o work/cap_haitien.osm
+          test -s work/cap_haitien.osm
+          curl --fail --location --retry 3 \
+            'https://elevation-tiles-prod.s3.amazonaws.com/skadi/N19W073.hgt.gz' \
+            -o work/N19W073.hgt.gz
+          gzip -t work/N19W073.hgt.gz
+          gunzip -f work/N19W073.hgt.gz
+          test "$(stat -c%s work/N19W073.hgt)" -eq 25934402
+      - name: Build Blender scene
+        run: |
+          blender --background --factory-startup --python scripts/build_city.py
+      - name: Validate deliverables
+        run: |
+          test -s output/cap_haitien.blend
+          test -s output/cap_haitien.glb
+          test -s output/preview.png
+          test -s output/coverage_report.json
+          blender --background output/cap_haitien.blend --python-expr "import bpy; assert len(bpy.data.objects) > 10; print('SCENE_VALIDATED', len(bpy.data.objects))"
+          python3 - <<'PY'
+          import json
+          p=json.load(open('output/coverage_report.json'))
+          assert p['building_features'] > 0, p
+          assert p['road_features'] > 0, p
+          assert p['terrain_source'] == 'SRTM 1 arc-second N19W073'
+          print('DATA_VALIDATED', p)
+          PY
+      - name: Upload model and evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: cap-haitien-3d-reconstruction
+          path: output/
+          if-no-files-found: error
+          retention-days: 30
