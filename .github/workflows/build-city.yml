@@ -23,22 +23,45 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y blender python3-pip curl gzip
       - name: Download source data
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir -p work output
-          OVERPASS_QUERY='[out:xml][timeout:180];(way["building"](-72.2525,19.7135,-72.1631,19.7717);way["highway"](-72.2525,19.7135,-72.1631,19.7717);way["waterway"](-72.2525,19.7135,-72.1631,19.7717);way["natural"="water"](-72.2525,19.7135,-72.1631,19.7717););(._;>;);out body;' 
-          curl --fail --location --retry 4 --retry-all-errors --retry-delay 5 \
-            --user-agent 'CapHaitien3DResearch/1.0 (OpenStreetMap data reconstruction)' \
-            --header 'Accept: application/xml' \
-            --data-urlencode "data=$OVERPASS_QUERY" \
-            'https://overpass-api.de/api/interpreter' \
-            -o work/cap_haitien.osm
-          test -s work/cap_haitien.osm
-          curl --fail --location --retry 3 \
-            'https://elevation-tiles-prod.s3.amazonaws.com/skadi/N19W073.hgt.gz' \
-            -o work/N19W073.hgt.gz
+          OVERPASS_QUERY='[out:xml][timeout:180];(way["building"](-72.2525,19.7135,-72.1631,19.7717);way["highway"](-72.2525,19.7135,-72.1631,19.7717);way["waterway"](-72.2525,19.7135,-72.1631,19.7717);way["natural"="water"](-72.2525,19.7135,-72.1631,19.7717););(._;>;);out body;'
+          downloaded=false
+          for endpoint in \
+            'https://overpass.kumi.systems/api/interpreter' \
+            'https://overpass.nchc.org.tw/api/interpreter' \
+            'https://overpass-api.de/api/interpreter'; do
+            echo "Trying OSM endpoint: $endpoint"
+            if curl --fail --silent --show-error --location \
+              --connect-timeout 25 --max-time 260 --retry 1 --retry-all-errors --retry-delay 3 \
+              --user-agent 'CapHaitien3DResearch/1.0 (OpenStreetMap data reconstruction)' \
+              --header 'Accept: application/xml' \
+              --data-urlencode "data=$OVERPASS_QUERY" \
+              "$endpoint" -o work/cap_haitien.osm \
+              && test -s work/cap_haitien.osm \
+              && grep -q '<osm' work/cap_haitien.osm; then
+              downloaded=true
+              echo "OSM_DOWNLOAD_OK endpoint=$endpoint bytes=$(stat -c%s work/cap_haitien.osm)"
+              break
+            fi
+            rm -f work/cap_haitien.osm
+          done
+          if [ "$downloaded" != true ]; then
+            echo "::error::All configured Overpass endpoints failed."
+            exit 1
+          fi
+
+          # AWS Terrain Tiles stores SRTM tiles in a latitude-band subdirectory.
+          SRTM_URL='https://elevation-tiles-prod.s3.amazonaws.com/skadi/N19/N19W073.hgt.gz'
+          curl --fail --silent --show-error --location \
+            --connect-timeout 30 --max-time 240 --retry 4 --retry-all-errors --retry-delay 5 \
+            "$SRTM_URL" -o work/N19W073.hgt.gz
           gzip -t work/N19W073.hgt.gz
           gunzip -f work/N19W073.hgt.gz
           test "$(stat -c%s work/N19W073.hgt)" -eq 25934402
+          echo "SRTM_DOWNLOAD_OK bytes=$(stat -c%s work/N19W073.hgt)"
       - name: Build Blender scene
         run: |
           blender --background --factory-startup --python scripts/build_city.py
