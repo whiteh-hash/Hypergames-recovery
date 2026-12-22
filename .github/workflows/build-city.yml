@@ -121,7 +121,26 @@ jobs:
           test -s output/preview.png
           test -s output/coverage_report.json
           test -s output/reference_photos/ATTRIBUTION.txt
-          test "$(find output/reference_photos -maxdepth 1 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' \\) | wc -l)" -ge 6
+          photo_count=$(find output/reference_photos -maxdepth 1 -type f | grep -E -i '\\.jpg$|\\.jpeg$|\\.png
+          blender --background output/cap_haitien.blend --python-expr "import bpy; assert len(bpy.data.objects) > 10; assert len([o for o in bpy.data.objects if o.name.startswith('PHOTO REFERENCE |')]) >= 6; assert bpy.context.scene.get('licensed_photo_reference_count',0) >= 6; print('SCENE_VALIDATED', len(bpy.data.objects), 'PACKED_PHOTO_REFERENCES', bpy.context.scene['licensed_photo_reference_count'])"
+          python3 - <<'PY'
+          import json
+          p=json.load(open('output/coverage_report.json'))
+          assert p['building_features'] > 0, p
+          assert p['road_features'] > 0, p
+          assert p['terrain_source'] == 'SRTM 1 arc-second N19W073'
+          print('DATA_VALIDATED', p)
+          PY
+      - name: Upload model and evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: cap-haitien-3d-reconstruction
+          path: output/
+          if-no-files-found: error
+          retention-days: 30
+ | wc -l)
+          echo "REFERENCE_PHOTO_COUNT=$photo_count"
+          test "$photo_count" -ge 6
           blender --background output/cap_haitien.blend --python-expr "import bpy; assert len(bpy.data.objects) > 10; assert len([o for o in bpy.data.objects if o.name.startswith('PHOTO REFERENCE |')]) >= 6; assert bpy.context.scene.get('licensed_photo_reference_count',0) >= 6; print('SCENE_VALIDATED', len(bpy.data.objects), 'PACKED_PHOTO_REFERENCES', bpy.context.scene['licensed_photo_reference_count'])"
           python3 - <<'PY'
           import json
