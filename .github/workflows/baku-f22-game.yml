@@ -1,0 +1,100 @@
+name: Baku F-22 Inspired Game Fighter
+on:
+  workflow_dispatch:
+  push:
+    branches: [baku-starfighter-2.0]
+    paths: ["aircraft/f22-game.js", ".github/workflows/baku-f22-game.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: baku-f22-game
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Baku
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://anoma.ly/release/baku/cli/stable/install | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.local/bin:$PATH"
+          ba --version
+      - name: Build, render four views and export GLB
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.local/bin:$PATH"
+          mkdir -p output
+          PARAMS="$(python3 -c 'import json,os; print(json.dumps({"out_dir":os.path.join(os.environ["GITHUB_WORKSPACE"],"output")}))')"
+          ba --session f22-game script aircraft/f22-game.js --root "$GITHUB_WORKSPACE" --timeout_ms 3600000 --params "$PARAMS" > output/baku-result.json
+          test -s output/f22-stealth-fighter.glb
+          test -s output/f22-stealth-fighter.blend
+          for view in front side top three-quarter; do test -s "output/f22-$view.png"; done
+      - name: Validate GLB topology, triangle budget and render set
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,struct,os
+          p='output/f22-stealth-fighter.glb'
+          with open(p,'rb') as f:
+            magic,version,total=struct.unpack('<4sII',f.read(12))
+            assert magic==b'glTF' and version==2 and total==os.path.getsize(p), 'Invalid GLB header/length'
+            n,t=struct.unpack('<I4s',f.read(8)); assert t==b'JSON', 'Missing GLB JSON chunk'
+            doc=json.loads(f.read(n).decode().rstrip())
+          accessors=doc.get('accessors',[])
+          triangles=0
+          for mesh in doc.get('meshes',[]):
+            for prim in mesh.get('primitives',[]):
+              if 'indices' in prim:
+                count=accessors[prim['indices']]['count']
+                mode=prim.get('mode',4)
+                if mode==4: triangles+=count//3
+                elif mode==5: triangles+=max(0,count-2)
+                elif mode==6: triangles+=max(0,count-2)
+              else:
+                triangles+=accessors[prim['attributes']['POSITION']]['count']//3
+          mats=doc.get('materials',[])
+          nodes=doc.get('nodes',[])
+          names=[n.get('name','').lower() for n in nodes]
+          assert 60000<=triangles<=80000, f'Triangle budget failed: {triangles}'
+          assert len(mats)>=8, f'Expected layered PBR materials, got {len(mats)}'
+          required=['fuselage','diamond main wing','vertical stabilizer','intake','exhaust','canopy']
+          for token in required:
+            assert any(token in name for name in names), f'Missing exported component: {token}'
+          for view in ['front','side','top','three-quarter']:
+            image='output/f22-'+view+'.png'
+            with open(image,'rb') as f: assert f.read(8)==bytes.fromhex('89504e470d0a1a0a'), 'Invalid PNG '+image
+          report={'model':'F-22-inspired stealth fighter','triangles':triangles,'triangle_budget':'60000-80000','materials':len(mats),'mesh_count':len(doc.get('meshes',[])),'node_count':len(nodes),'views':['front','side','top','three-quarter'],'glb_bytes':os.path.getsize(p),'validated':True}
+          with open('output/f22-model-report.json','w') as f: json.dump(report,f,indent=2)
+          print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: f22-stealth-fighter-game-model
+          path: output/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish model release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: f22-stealth-fighter-game.0.${{ github.run_number }}
+          name: F-22 Inspired Stealth Fighter - Game Model
+          target_commitish: ${{ github.sha }}
+          body: "High-detail fictional stealth fighter for games. GLB triangle budget: 60,000-80,000. Four inspection renders and editable Blender source included."
+          files: |
+            output/f22-stealth-fighter.glb
+            output/f22-stealth-fighter.blend
+            output/f22-front.png
+            output/f22-side.png
+            output/f22-top.png
+            output/f22-three-quarter.png
+            output/f22-model-report.json
+          fail_on_unmatched_files: true
+          make_latest: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
