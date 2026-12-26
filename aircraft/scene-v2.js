@@ -12,7 +12,7 @@ function cyl(n,r,d,loc,rot,m){bpy.ops.mesh.primitive_cylinder_add({vertices:32,r
 function empty(n,loc){const o=D.objects.new(n,null);C.scene.collection.objects.link(o);o.location=loc;return o;}
 function loft(n,rs,m){const v=[],f=[],N=24;for(const a of rs)for(let j=0;j<N;j++){const t=2*Math.PI*j/N;v.push([a.x,a.y*Math.cos(t),a.z*Math.sin(t)]);}for(let i=0;i<rs.length-1;i++)for(let j=0;j<N;j++){let a=i*N+j,b=i*N+(j+1)%N;f.push([a,b,b+N,a+N]);}return mesh(n,v,f,m);}
 function wing(n,s,rx,tx,ry,ty,cr,ct,z,t,m){const v=[[rx,s*ry,z],[rx-cr,s*ry,z],[tx,s*ty,z-.02],[tx-ct,s*ty,z-.02],[rx,s*ry,z-t],[rx-cr,s*ry,z-t],[tx,s*ty,z-t-.02],[tx-ct,s*ty,z-t-.02]];return mesh(n,v,[[0,1,3,2],[4,6,7,5],[0,4,5,1],[1,5,7,3],[3,7,6,2],[2,6,4,0]],m);}
-function key(o,f){o.keyframe_insert({data_path:'rotation_euler',frame:f});}
+function key(o,f){o.keyframe_insert('rotation_euler',{frame:f});}
 loft('Sculpted tapered fuselage', [{x:-5,y:.035,z:.04},{x:-4.3,y:.2,z:.18},{x:-3,y:.32,z:.28},{x:-1.4,y:.43,z:.36},{x:.5,y:.47,z:.4},{x:1.8,y:.4,z:.34},{x:3,y:.28,z:.23},{x:4.4,y:.04,z:.05}],hull);
 wing('Port cranked delta wing',-1,-.65,-1.55,.38,4.35,2.9,.85,.03,.22,hull);wing('Starboard cranked delta wing',1,-.65,-1.55,.38,4.35,2.9,.85,.03,.22,hull);
 wing('Port tailplane',-1,-3,-3.65,.28,1.65,1.15,.42,.1,.13,panel);wing('Starboard tailplane',1,-3,-3.65,.28,1.65,1.15,.42,.1,.13,panel);
