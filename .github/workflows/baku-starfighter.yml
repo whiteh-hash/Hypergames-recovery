@@ -44,7 +44,8 @@ jobs:
           ba --session starfighter script aircraft/scene.js \
             --root "$GITHUB_WORKSPACE" \
             --timeout_ms 600000 \
-            --params "$PARAMS"
+            --params "$PARAMS" > output/baku-result.json
+          test -s output/baku-result.json
 
       - name: Validate exported model
         shell: bash
@@ -66,7 +67,7 @@ jobs:
               chunk_header = f.read(8)
               chunk_length, chunk_type = struct.unpack("<I4s", chunk_header)
               assert chunk_type == b"JSON", "First GLB chunk is not JSON"
-              doc = json.loads(f.read(chunk_length).decode("utf-8").rstrip(" \\t\\r\\n\\0"))
+              doc = json.loads(f.read(chunk_length).decode("utf-8").rstrip(" "))
           meshes = doc.get("meshes", [])
           nodes = doc.get("nodes", [])
           materials = doc.get("materials", [])
@@ -74,7 +75,16 @@ jobs:
           assert nodes, "GLB contains no nodes"
           assert materials, "GLB contains no materials"
           with open("output/preview.png", "rb") as f:
-              assert f.read(8) == b"\\x89PNG\\r\\n\\x1a\\n", "Preview is not a PNG"
+              preview_header = f.read(8)
+          print("PREVIEW_HEADER_HEX", preview_header.hex())
+          assert preview_header == bytes.fromhex("89504e470d0a1a0a"), "Preview is not a PNG"
+          with open("output/baku-result.json") as f:
+              baku = json.load(f)
+          export = baku.get("result", {}).get("export", {})
+          assert export.get("triangles", 0) > 0, export
+          assert export.get("vertices", 0) > 0, export
+          assert export.get("degenerate_tris") == 0, export
+          assert export.get("non_manifold_edges") == 0, export
           report = {
               "generator": "Baku 0.7.5 / Blender 5.3",
               "model": "Original fictional twin-engine military aircraft",
@@ -85,6 +95,10 @@ jobs:
               "mesh_count": len(meshes),
               "node_count": len(nodes),
               "material_count": len(materials),
+              "triangles": export["triangles"],
+              "vertices": export["vertices"],
+              "degenerate_triangles": export["degenerate_tris"],
+              "non_manifold_edges": export["non_manifold_edges"],
               "validated": True
           }
           with open("output/model-report.json", "w") as f:
