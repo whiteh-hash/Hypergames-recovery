@@ -1,0 +1,34 @@
+import bpy from 'bpy';
+import { Vector } from 'mathutils';
+const outDir=params.out_dir;
+if(!outDir) throw new Error('Missing out_dir');
+await ba.session.reset({width:1600,height:1100,fps:24});
+function material(n,c,m=0.4,r=0.32){const a=D.materials.new(n);a.diffuse_color=[...c,1];a.use_nodes=true;const p=a.node_tree.nodes.get('Principled BSDF');p.inputs.get('Base Color').default_value=[...c,1];p.inputs.get('Metallic').default_value=m;p.inputs.get('Roughness').default_value=r;return a;}
+const hull=material('Graphite titanium coating',[.10,.14,.17],.75,.28), panel=material('Composite panels',[.17,.21,.23],.55,.36), metal=material('Machined alloy',[.42,.47,.49],.85,.22), glass=material('Polarized canopy',[.012,.06,.085],.5,.12), rubber=material('Tire rubber',[.015,.018,.02],.02,.9), amber=material('Rescue orange',[.95,.22,.02],.2,.4);
+function mesh(n,v,f,m){const d=D.meshes.new(n);d.from_pydata(v,[],f);d.update();const o=D.objects.new(n,d);C.scene.collection.objects.link(o);d.materials.append(m);return o;}
+function box(n,dim,loc,m,b=.04){bpy.ops.mesh.primitive_cube_add({size:1,location:loc});const o=C.object;o.name=n;o.dimensions=dim;bpy.ops.object.transform_apply({location:false,rotation:false,scale:true});if(b){const q=o.modifiers.new('Edge bevel','BEVEL');q.width=b;q.segments=3;}o.data.materials.append(m);return o;}
+function sphere(n,loc,sc,m){bpy.ops.mesh.primitive_uv_sphere_add({segments:32,ring_count:20,radius:1,location:loc});const o=C.object;o.name=n;o.scale=sc;bpy.ops.object.transform_apply({location:false,rotation:false,scale:true});o.data.materials.append(m);for(const p of o.data.polygons)p.use_smooth=true;return o;}
+function cyl(n,r,d,loc,rot,m){bpy.ops.mesh.primitive_cylinder_add({vertices:32,radius:r,depth:d,location:loc,rotation:rot});const o=C.object;o.name=n;o.data.materials.append(m);return o;}
+function empty(n,loc){const o=D.objects.new(n,null);C.scene.collection.objects.link(o);o.location=loc;return o;}
+function loft(n,rs,m){const v=[],f=[],N=24;for(const a of rs)for(let j=0;j<N;j++){const t=2*Math.PI*j/N;v.push([a.x,a.y*Math.cos(t),a.z*Math.sin(t)]);}for(let i=0;i<rs.length-1;i++)for(let j=0;j<N;j++){let a=i*N+j,b=i*N+(j+1)%N;f.push([a,b,b+N,a+N]);}return mesh(n,v,f,m);}
+function wing(n,s,rx,tx,ry,ty,cr,ct,z,t,m){const v=[[rx,s*ry,z],[rx-cr,s*ry,z],[tx,s*ty,z-.02],[tx-ct,s*ty,z-.02],[rx,s*ry,z-t],[rx-cr,s*ry,z-t],[tx,s*ty,z-t-.02],[tx-ct,s*ty,z-t-.02]];return mesh(n,v,[[0,1,3,2],[4,6,7,5],[0,4,5,1],[1,5,7,3],[3,7,6,2],[2,6,4,0]],m);}
+function key(o,f){o.keyframe_insert({data_path:'rotation_euler',frame:f});}
+loft('Sculpted tapered fuselage', [{x:-5,y:.035,z:.04},{x:-4.3,y:.2,z:.18},{x:-3,y:.32,z:.28},{x:-1.4,y:.43,z:.36},{x:.5,y:.47,z:.4},{x:1.8,y:.4,z:.34},{x:3,y:.28,z:.23},{x:4.4,y:.04,z:.05}],hull);
+wing('Port cranked delta wing',-1,-.65,-1.55,.38,4.35,2.9,.85,.03,.22,hull);wing('Starboard cranked delta wing',1,-.65,-1.55,.38,4.35,2.9,.85,.03,.22,hull);
+wing('Port tailplane',-1,-3,-3.65,.28,1.65,1.15,.42,.1,.13,panel);wing('Starboard tailplane',1,-3,-3.65,.28,1.65,1.15,.42,.1,.13,panel);
+sphere('Smoked cockpit canopy',[1.85,0,.42],[1.05,.32,.34],glass);box('Canopy front frame',[.08,.67,.12],[2.55,0,.48],metal);box('Dorsal spine',[2.8,.24,.13],[-1,0,.43],panel);
+for(const s of [-1,1]){const y=s*.66;const nac=loft('Engine nacelle '+s,[{x:-3.8,y:.19,z:.02},{x:-3.1,y:.29,z:.02},{x:-1.1,y:.3,z:.02},{x:.25,y:.22,z:.01}],panel);nac.location.y=y;cyl('Intake lip '+s,.26,.08,[-3.5,y,.02],[0,Math.PI/2,0],metal);cyl('Dark intake '+s,.21,.09,[-3.43,y,.02],[0,Math.PI/2,0],rubber);cyl('Exhaust nozzle '+s,.2,.28,[-3.85,y,.02],[0,Math.PI/2,0],metal);
+const rotor=empty('ANIM turbine rotor '+s,[-3.4,y,.02]);for(let i=0;i<10;i++){const a=2*Math.PI*i/10;const b=box('Compressor blade '+s+' '+i,[.05,.035,.2],[-3.4,y+Math.cos(a)*.12,.02+Math.sin(a)*.12],metal,.01);b.rotation_euler.x=a;b.parent=rotor;}rotor.rotation_euler.x=0;key(rotor,1);rotor.rotation_euler.x=12.566;key(rotor,73);
+const fin=box('Canted vertical fin '+s,[1.2,.14,1.05],[-3.1,s*.84,.63],hull);fin.rotation_euler.y=-.12;
+const rud=empty('ANIM rudder '+s,[-3.5,s*.9,.6]);const rp=box('Rudder panel '+s,[.38,.05,.86],[-3.2,s*.9,.6],panel);rp.parent=rud;rud.rotation_euler.z=0;key(rud,1);rud.rotation_euler.z=.16;key(rud,37);rud.rotation_euler.z=-.16;key(rud,73);
+const flap=empty('ANIM elevon '+s,[-1.6,s*2.7,0]);const fp=box('Elevon '+s,[1,.06,.1],[-1.5,s*2.7,-.02],metal);fp.parent=flap;flap.rotation_euler.y=0;key(flap,1);flap.rotation_euler.y=.15;key(flap,37);flap.rotation_euler.y=-.15;key(flap,73);
+for(let i=0;i<5;i++)box('Wing maintenance panel '+s+' '+i,[.4,.28,.02],[-.2-i*.43,s*(1+i*.48),.16],panel,.01);box('Rescue marking '+s,[.7,.08,.025],[-.4,s*3.55,.12],amber,.008);sphere('Navigation beacon '+s,[-1.4,s*4,.08],[.07,.07,.05],amber);
+}
+// Three retractable gear assemblies, with keyed struts and bay doors.
+for(const [s,x] of [[-1,1],[1,1],[0,-3.25]]){const y=s===0?0:s*.58;const gear=empty('ANIM retractable gear '+s,[x,y,-.2]);const leg=cyl('Hydraulic strut '+s,.05,.8,[x,y,-.58],[0,0,0],metal);leg.parent=gear;const wheel=cyl('Rubber wheel '+s,.23,.16,[x,y,-1],[Math.PI/2,0,0],rubber);wheel.parent=gear;const hub=cyl('Alloy wheel hub '+s,.11,.18,[x,y,-1],[Math.PI/2,0,0],metal);hub.parent=gear;gear.rotation_euler.y=0;key(gear,1);gear.rotation_euler.y=-1.1;key(gear,24);key(gear,48);gear.rotation_euler.y=0;key(gear,73);}
+for(let i=0;i<8;i++)box('Fuselage panel seam '+i,[.02,.5,.012],[-2.5+i*.45,0,.3],metal,.003);
+function light(n,loc,power,size){bpy.ops.object.light_add({type:'AREA',location:loc});const l=C.object;l.name=n;l.data.energy=power;l.data.shape='DISK';l.data.size=size;l.rotation_euler=Vector([0,0,0]).sub(l.location).to_track_quat('-Z','Y').to_euler();}
+light('Key softbox',[4,-7,9],1450,7);light('Cool rim',[-5,5,6],1100,5);light('Front fill',[8,3,3],450,4);
+bpy.ops.object.camera_add({location:[10,-14,9]});const cam=C.object;cam.data.lens=52;cam.rotation_euler=Vector([0,0,0]).sub(cam.location).to_track_quat('-Z','Y').to_euler();C.scene.camera=cam;
+const w=D.worlds.new('Midnight studio');w.color=[.018,.026,.038];C.scene.world=w;C.scene.render.engine='CYCLES';C.scene.cycles.device='CPU';C.scene.cycles.samples=20;C.scene.cycles.use_denoising=true;C.scene.render.resolution_x=1600;C.scene.render.resolution_y=1100;C.scene.render.image_settings.file_format='PNG';C.scene.frame_start=1;C.scene.frame_end=73;C.scene.render.fps=24;C.scene.frame_set(1);
+await ba.session.save({path:outDir+'/starfighter-2.blend'});await ba.render.frame({path:outDir+'/preview-2.png',preset:'scene',device:'CPU'});C.scene.frame_set(37);await ba.render.frame({path:outDir+'/animation-mid.png',preset:'scene',device:'CPU'});const exported=await ba.export.glb({path:outDir+'/starfighter-2.glb'});return {model:'Starfighter 2.0',objects:Array.from(D.objects).length,frame_count:73,export:exported};
