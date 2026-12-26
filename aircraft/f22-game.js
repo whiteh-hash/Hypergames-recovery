@@ -125,7 +125,7 @@ function wing(name,rootY,tipY,leadRoot,trailRoot,leadTip,trailTip,z,thickness,ch
   return mesh(name,v,f,material,mirrored);
 }
 function fin(name,zRoot,zTip,yRoot,yTip,xLeadRoot,xTrailRoot,xLeadTip,xTrailTip,material){
-  const v=[],f=[],N=42,M=22;
+  const v=[],f=[],N=32,M=16;
   for(let side=0;side<2;side++)for(let i=0;i<=N;i++){
     const t=i/N;
     for(let j=0;j<=M;j++){
@@ -157,11 +157,11 @@ loft('Primary continuous faceted fuselage',[
  {p:1.5,cy:0,cz:.24,ry:.51,rz:.42},{p:2.5,cy:0,cz:.23,ry:.38,rz:.34},
  {p:3.45,cy:0,cz:.18,ry:.24,rz:.23},{p:4.15,cy:0,cz:.14,ry:.12,rz:.13},
  {p:4.55,cy:0,cz:.13,ry:.025,rz:.035}
-],grey,96);
+],grey,72);
 
 // Diamond wings and twin all-moving horizontal stabilators. Dense airfoil grids provide game-ready silhouette.
-wing('Right diamond main wing',.42,4.9,1.85,-1.35,-2.15,-3.55,.02,.105,100,40,grey,true);
-wing('Right horizontal stabilator',.42,2.55,-2.35,-3.55,-3.15,-4.25,.16,.09,80,24,grey2,true);
+wing('Right diamond main wing',.42,4.9,1.85,-1.35,-2.15,-3.55,.02,.105,78,32,grey,true);
+wing('Right horizontal stabilator',.42,2.55,-2.35,-3.55,-3.15,-4.25,.16,.09,60,18,grey2,true);
 
 // Twin outward-canted vertical tails.
 fin('Right outward canted vertical stabilizer',.35,1.75,.78,1.95,-2.8,-4.05,-3.85,-4.45,grey2);
@@ -171,25 +171,25 @@ loft('Right intake outer duct',[
  {p:1.65,cy:.57,cz:.24,ry:.34,rz:.27},{p:1.1,cy:.72,cz:.24,ry:.38,rz:.3},
  {p:.25,cy:.78,cz:.18,ry:.31,rz:.24},{p:-.75,cy:.72,cz:.12,ry:.25,rz:.2},
  {p:-1.65,cy:.68,cz:.1,ry:.21,rz:.18}
-],grey2,64,'x',true);
+],grey2,48,'x',true);
 loft('Right intake dark inner tunnel',[
  {p:1.66,cy:.57,cz:.24,ry:.265,rz:.205},{p:1.12,cy:.72,cz:.24,ry:.29,rz:.22},
  {p:.25,cy:.78,cz:.18,ry:.235,rz:.17},{p:-.75,cy:.72,cz:.12,ry:.18,rz:.135},
  {p:-1.64,cy:.68,cz:.1,ry:.145,rz:.12}
-],dark,64,'x',true);
+],dark,48,'x',true);
 loft('Right intake splitter lip',[
  {p:1.69,cy:.57,cz:.24,ry:.35,rz:.28},{p:1.58,cy:.59,cz:.24,ry:.35,rz:.28}
-],titanium,64,'x',true);
+],titanium,48,'x',true);
 
 // Twin flat, faceted exhaust nozzles with internal hot-section liners.
 loft('Right flat exhaust outer shroud',[
  {p:-4.35,cy:.48,cz:.15,ry:.29,rz:.25},{p:-4.8,cy:.48,cz:.15,ry:.3,rz:.22},
  {p:-5.18,cy:.48,cz:.15,ry:.27,rz:.18}
-],hot,64,'x',true);
+],hot,48,'x',true);
 loft('Right nozzle inner dark liner',[
  {p:-4.34,cy:.48,cz:.15,ry:.215,rz:.18},{p:-4.82,cy:.48,cz:.15,ry:.22,rz:.16},
  {p:-5.17,cy:.48,cz:.15,ry:.19,rz:.13}
-],dark,64,'x',true);
+],dark,48,'x',true);
 for(let i=0;i<16;i++){
  const a=2*Math.PI*i/16;
  const y=.48+Math.cos(a)*.225,z=.15+Math.sin(a)*.17;
@@ -198,8 +198,8 @@ for(let i=0;i<16;i++){
 }
 
 // Gold bubble canopy, inner tint, cockpit coaming, seat and instrument panel.
-uv('Gold coated bubble canopy',[1.28,0,.58],[1.12,.43,.43],gold,64,40,false);
-uv('Canopy inner dark glazing',[1.28,0,.57],[1.045,.395,.385],glass,64,40,false);
+uv('Gold coated bubble canopy',[1.28,0,.58],[1.12,.43,.43],gold,48,30,false);
+uv('Canopy inner dark glazing',[1.28,0,.57],[1.045,.395,.385],glass,48,30,false);
 box('Canopy armored front bow',[.075,.78,.09],[2.03,0,.58],titanium,.025);
 box('Canopy rear bow',[.07,.78,.08],[.36,0,.58],grey2,.02);
 box('Cockpit instrument coaming',[.42,.68,.12],[.8,0,.31],dark,.04);
