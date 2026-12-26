@@ -1,0 +1,80 @@
+name: Baku Starfighter 2.0
+on:
+  workflow_dispatch:
+  push:
+    branches: [baku-starfighter-2.0]
+    paths: ["aircraft/**", ".github/workflows/baku-starfighter-2.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: baku-starfighter-2
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Baku
+        run: |
+          set -euo pipefail
+          curl -fsSL https://anoma.ly/release/baku/cli/stable/install | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.local/bin:$PATH"
+          ba --version
+          ba describe script.run --full
+      - name: Generate model, preview and animation
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.local/bin:$PATH"
+          mkdir -p output
+          PARAMS="$(python3 -c 'import json,os; print(json.dumps({"out_dir":os.path.join(os.environ["GITHUB_WORKSPACE"],"output")}))')"
+          ba --session starfighter2 script aircraft/scene-v2.js --root "$GITHUB_WORKSPACE" --timeout_ms 900000 --params "$PARAMS" > output/baku-result.json
+          test -s output/starfighter-2.glb
+          test -s output/starfighter-2.blend
+          test -s output/preview-2.png
+          test -s output/animation-mid.png
+      - name: Validate GLB geometry and animation
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,struct,os
+          p='output/starfighter-2.glb'
+          with open(p,'rb') as f:
+            magic,version,total=struct.unpack('<4sII',f.read(12))
+            assert magic==b'glTF' and version==2 and total==os.path.getsize(p)
+            n,t=struct.unpack('<I4s',f.read(8)); assert t==b'JSON'
+            doc=json.loads(f.read(n).decode().rstrip())
+          meshes=doc.get('meshes',[]); mats=doc.get('materials',[]); anim=doc.get('animations',[])
+          assert len(meshes)>=15, f'Insufficient mesh detail: {len(meshes)}'
+          assert len(mats)>=5, f'Insufficient materials: {len(mats)}'
+          assert anim, 'No embedded GLB animation exported'
+          for p in ['output/preview-2.png','output/animation-mid.png']:
+            with open(p,'rb') as f: assert f.read(8)==bytes.fromhex('89504e470d0a1a0a'),p+' is not PNG'
+          report={'model':'Starfighter 2.0','generator':'Baku / Blender','mesh_count':len(meshes),'material_count':len(mats),'animation_count':len(anim),'animation_names':[a.get('name','unnamed') for a in anim],'glb_bytes':os.path.getsize('output/starfighter-2.glb'),'validated':True}
+          with open('output/model-report-v2.json','w') as f: json.dump(report,f,indent=2)
+          print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: baku-starfighter-2-model-animation
+          path: output/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: baku-starfighter-2.0.0.${{ github.run_number }}
+          name: Baku Starfighter 2.0.0.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          body: "Detailed fictional aircraft with embedded GLB animation; visual asset only."
+          files: |
+            output/starfighter-2.glb
+            output/starfighter-2.blend
+            output/preview-2.png
+            output/animation-mid.png
+            output/model-report-v2.json
+          fail_on_unmatched_files: true
+          make_latest: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
