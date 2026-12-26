@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [baku-starfighter-2.0]
-    paths: ["aircraft/**", ".github/workflows/baku-starfighter-2.yml"]
+    paths: ["aircraft/scene-v2.js", ".github/workflows/baku-starfighter-2.yml"]
 permissions:
   contents: write
 concurrency:
