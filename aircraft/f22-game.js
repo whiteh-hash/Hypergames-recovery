@@ -1,7 +1,7 @@
 import bpy from 'bpy';
 import { Vector } from 'mathutils';
 
-const outDir=params.out_dir;
+// F-22-inspired game asset build: high-poly, bilateral mirror workflow.\nconst outDir=params.out_dir;
 if(!outDir) throw new Error('Missing out_dir');
 await ba.session.reset({width:1800,height:1200,fps:24});
 const scene=C.scene;
