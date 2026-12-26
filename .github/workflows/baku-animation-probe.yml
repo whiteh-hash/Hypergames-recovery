@@ -1,0 +1,35 @@
+name: Baku GLB Animation Probe
+on:
+  workflow_dispatch:
+  push:
+    branches: [baku-starfighter-2.0]
+    paths: [".github/workflows/baku-animation-probe.yml", "aircraft/animation-probe.js"]
+permissions:
+  contents: read
+concurrency:
+  group: baku-animation-probe
+  cancel-in-progress: false
+jobs:
+  discover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Baku and inspect exact export API
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://anoma.ly/release/baku/cli/stable/install | sh
+          export PATH="$HOME/.local/bin:$PATH"
+          ba --version
+          ba describe export.glb --full 2>&1 | tee export-glb-schema.txt
+          ba describe script.run --full 2>&1 | tee script-run-schema.txt
+      - name: Preserve API discovery output
+        uses: actions/upload-artifact@v4
+        with:
+          name: baku-animation-api-discovery
+          path: |
+            export-glb-schema.txt
+            script-run-schema.txt
+          if-no-files-found: error
+          retention-days: 7
