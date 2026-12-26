@@ -137,13 +137,19 @@ C.scene.camera = camera;
 C.scene.render.resolution_x = 1400;
 C.scene.render.resolution_y = 1000;
 C.scene.render.resolution_percentage = 100;
-C.scene.world.color = [0.025,0.035,0.05];
+const studioWorld = D.worlds.new('Starfighter studio world');
+studioWorld.color = [0.025,0.035,0.05];
+C.scene.world = studioWorld;
+C.scene.render.engine = 'CYCLES';
+C.scene.cycles.device = 'CPU';
+C.scene.cycles.samples = 12;
+C.scene.cycles.use_denoising = true;
 C.scene.render.image_settings.file_format = 'PNG';
 C.scene.render.film_transparent = false;
 
 const objectCount = Array.from(D.objects).length;
 await ba.session.save({path: outDir + '/starfighter.blend'});
-const preview = await ba.render.frame({path: outDir + '/preview.png', preset: 'workbench'});
+const preview = await ba.render.frame({path: outDir + '/preview.png', preset: 'scene', device: 'CPU'});
 const exported = await ba.export.glb({path: outDir + '/starfighter.glb'});
 return {
   model: 'Original fictional twin-engine military aircraft',
