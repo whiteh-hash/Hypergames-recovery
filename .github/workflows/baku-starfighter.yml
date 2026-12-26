@@ -23,7 +23,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Baku
+      - name: Install and verify Baku
         shell: bash
         run: |
           set -euo pipefail
@@ -32,7 +32,7 @@ jobs:
           export PATH="$HOME/.local/bin:$PATH"
           command -v ba
           ba --version
-          ba guide run
+          ba describe script.run --full
 
       - name: Generate aircraft with Baku
         shell: bash
@@ -40,12 +40,11 @@ jobs:
           set -euo pipefail
           export PATH="$HOME/.local/bin:$PATH"
           mkdir -p output
-          ba run aircraft/ \
-            --preset workbench \
-            --render output/preview.png \
-            --size 1400x1000 \
-            --out output/starfighter.glb \
-            --device CPU
+          PARAMS="$(python3 -c 'import json,os; print(json.dumps({"out_dir": os.path.join(os.environ["GITHUB_WORKSPACE"], "output")}))')"
+          ba --session starfighter script aircraft/scene.js \
+            --root "$GITHUB_WORKSPACE" \
+            --timeout_ms 600000 \
+            --params "$PARAMS"
 
       - name: Validate exported model
         shell: bash
@@ -77,7 +76,7 @@ jobs:
           with open("output/preview.png", "rb") as f:
               assert f.read(8) == b"\\x89PNG\\r\\n\\x1a\\n", "Preview is not a PNG"
           report = {
-              "generator": "Baku / Blender",
+              "generator": "Baku 0.7.5 / Blender 5.3",
               "model": "Original fictional twin-engine military aircraft",
               "format": "glTF Binary 2.0",
               "glb_bytes": os.path.getsize(glb_path),
